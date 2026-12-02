@@ -1,0 +1,25 @@
+# .cursor/config/bugbot.yaml
+# Bugbot repository configuration.
+# Docs: https://docs.grok.com/build/agents-window/bugbot#repository-config-file
+#
+# NOTE: This file only TUNES Bugbot. It does not install it. Bugbot must first be
+# enabled for this repository from the Grok dashboard (Automations -> Bugbot).
+# Until then this file is inert.
+
+version: 1
+
+triggers:
+  drafts: false
+  frequency: everyPush # everyPush | oncePerPr
+
+review:
+  effort: default # low | default | high | smart
+  smartPrompt: ""
+  incremental: true
+
+prSummary:
+  mode: comment # disabled | description | comment
+  riskScore: true
+
+autofix:
+  mode: disabled # disabled | newBranch | existingBranch
