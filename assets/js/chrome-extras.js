@@ -222,3 +222,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+/* TNS-100: hide the corner FABs while a form field is focused, and while a
+   control sits in the band above the bottom nav (mobile CSS). */
+function tzSyncFieldFocus() {
+  var active = document.activeElement;
+  var on = !!(active && typeof active.matches === 'function' && active.matches('input, select, textarea'));
+  document.body.classList.toggle('tz-field-focus', on);
+}
+function tzSyncFabOcclusion() {
+  var narrow = window.matchMedia('(max-width: 768px)').matches;
+  var occluded = false;
+  if (narrow) {
+    var bandTop = window.innerHeight - 160;
+    var bandBottom = window.innerHeight - 64;
+    document.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+      if (occluded || el.closest('#tzFab, #tzLiveChat, .bottom-nav, .mobile-nav, .site-header')) return;
+      if (el.type === 'hidden') return;
+      var r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return;
+      if (r.bottom > bandTop && r.top < bandBottom) occluded = true;
+    });
+  }
+  document.body.classList.toggle('tz-fab-occluded', occluded);
+}
+document.addEventListener('focusin', tzSyncFieldFocus);
+document.addEventListener('focusout', function () {
+  window.setTimeout(tzSyncFieldFocus, 0);
+});
+var tzFabOcclusionQueued = false;
+function tzQueueFabOcclusion() {
+  if (tzFabOcclusionQueued) return;
+  tzFabOcclusionQueued = true;
+  window.requestAnimationFrame(function () {
+    tzFabOcclusionQueued = false;
+    tzSyncFabOcclusion();
+  });
+}
+document.addEventListener('scroll', tzQueueFabOcclusion, { passive: true });
+window.addEventListener('resize', tzQueueFabOcclusion);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', tzSyncFabOcclusion);
+} else {
+  tzSyncFabOcclusion();
+}

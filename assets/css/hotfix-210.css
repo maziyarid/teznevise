@@ -88,3 +88,58 @@ body.tz-react-shell .site-header-new {
   font-size: 1.15rem;
   color: #17342c;
 }
+
+/* TNS-100 — mobile FAB clearance.
+   One scale, literal indexes (do not read --tz-z-* ; they are not in this tree):
+   FABs 1000 < bottom nav 1100 < header 3000 < drawer 4000 < search 5000.
+   Horizontal placement stays in hotfix-204/205. This block only lifts the
+   buttons off the 70px bar, shrinks them, and gets them out of the way. */
+@media (max-width: 1050px) {
+  #mobile-navigation.mobile-nav {
+    z-index: 4000 !important;
+  }
+}
+@media (max-width: 768px) {
+  html {
+    scroll-padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: calc(128px + env(safe-area-inset-bottom, 0px));
+  }
+  body.tz-react-shell {
+    padding-bottom: calc(154px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #tzFab.tz-fab-wrap,
+  #tzLiveChat.tz-livechat {
+    bottom: calc(94px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1000 !important;
+  }
+  #tzFab .tz-fab-toggle,
+  #tzLiveChat .tz-livechat__fab {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+  }
+  body.nav-open #tzFab,
+  body.nav-open #tzLiveChat,
+  body.tz-field-focus #tzFab,
+  body.tz-field-focus #tzLiveChat,
+  body.tz-fab-occluded #tzFab,
+  body.tz-fab-occluded #tzLiveChat,
+  body:has(:is(input, select, textarea):focus) #tzFab,
+  body:has(:is(input, select, textarea):focus) #tzLiveChat {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  /* The open chat keeps its panel when its own field is focused. */
+  body:has(#tzLiveChat :is(input, select, textarea):focus) #tzLiveChat {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  body:has(#tzLiveChat :is(input, select, textarea):focus) #tzLiveChat .tz-livechat__fab {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
