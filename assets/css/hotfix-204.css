@@ -303,22 +303,19 @@ li.tez-builder-step {
   }
 }
 
-/* Messengers on physical left; live chat on physical right. */
+/* Messengers on physical left; live chat on physical right.
+   Offset and stacking: hotfix-210.css (TNS-100). */
 .tz-fab-wrap,
 .tz-fab-wrap.tz-fab-wrap--start {
   right: auto !important;
   left: 18px !important;
   inset-inline-start: 18px !important;
   inset-inline-end: auto !important;
-  bottom: 22px !important;
-  z-index: 80;
 }
 .tz-livechat {
   position: fixed;
   right: 18px;
   left: auto;
-  bottom: 22px;
-  z-index: 90;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -352,15 +349,12 @@ li.tez-builder-step {
 @media (max-width: 720px) {
   .tz-fab-wrap,
   .tz-fab-wrap.tz-fab-wrap--start {
-    bottom: 86px !important;
     left: 12px !important;
   }
   .tz-livechat {
     right: 12px;
-    bottom: 86px;
   }
   .tz-livechat__fab span { display: none; }
-  .tz-livechat__fab { width: 56px; padding: 0; justify-content: center; }
 }
 
 /* Contact cards. */
