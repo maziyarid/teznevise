@@ -120,26 +120,28 @@ body.tz-react-shell .site-header-new {
     min-height: 48px !important;
     padding: 0 !important;
   }
-  body.nav-open #tzFab,
-  body.nav-open #tzLiveChat,
+  /* Launchers only. An open chat panel stays while a page field is focused. */
   body.tz-field-focus #tzFab,
-  body.tz-field-focus #tzLiveChat,
   body.tz-fab-occluded #tzFab,
-  body.tz-fab-occluded #tzLiveChat,
   body:has(:is(input, select, textarea):focus) #tzFab,
-  body:has(:is(input, select, textarea):focus) #tzLiveChat {
+  body.tz-field-focus #tzLiveChat .tz-livechat__fab,
+  body.tz-fab-occluded #tzLiveChat .tz-livechat__fab,
+  body:has(:is(input, select, textarea):focus) #tzLiveChat .tz-livechat__fab {
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
   }
-  /* The open chat keeps its panel when its own field is focused. */
-  body:has(#tzLiveChat :is(input, select, textarea):focus) #tzLiveChat {
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
+  /* A closed chat leaves an empty fixed box; don't let it eat taps. */
+  body.tz-field-focus #tzLiveChat:has(.tz-livechat__panel[hidden]),
+  body.tz-fab-occluded #tzLiveChat:has(.tz-livechat__panel[hidden]),
+  body:has(:is(input, select, textarea):focus) #tzLiveChat:has(.tz-livechat__panel[hidden]) {
+    pointer-events: none !important;
   }
-  body:has(#tzLiveChat :is(input, select, textarea):focus) #tzLiveChat .tz-livechat__fab {
+  /* The drawer covers an open panel as well as the launchers. */
+  body.nav-open #tzFab,
+  body.nav-open #tzLiveChat {
     visibility: hidden !important;
+    opacity: 0 !important;
     pointer-events: none !important;
   }
 }
