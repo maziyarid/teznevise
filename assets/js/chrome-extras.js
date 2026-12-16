@@ -230,19 +230,34 @@ function tzSyncFieldFocus() {
   var on = !!(active && typeof active.matches === 'function' && active.matches('input, select, textarea'));
   document.body.classList.toggle('tz-field-focus', on);
 }
+function tzControlScrollsWithPage(el) {
+  if (!el || el.id === 'mz-float-order-btn') return false;
+  var node = el;
+  while (node && node !== document.documentElement) {
+    var pos = window.getComputedStyle(node).position;
+    if (pos === 'fixed' || pos === 'sticky') return false;
+    node = node.parentElement;
+  }
+  return true;
+}
 function tzSyncFabOcclusion() {
   var narrow = window.matchMedia('(max-width: 768px)').matches;
   var occluded = false;
   if (narrow) {
     var bandTop = window.innerHeight - 160;
     var bandBottom = window.innerHeight - 64;
-    document.querySelectorAll('input, select, textarea, button').forEach(function (el) {
-      if (occluded || el.closest('#tzFab, #tzLiveChat, .bottom-nav, .mobile-nav, .site-header')) return;
-      if (el.type === 'hidden') return;
+    var controls = document.querySelectorAll('input, select, textarea, button');
+    for (var i = 0; i < controls.length; i++) {
+      var el = controls[i];
+      if (el.closest('#tzFab, #tzLiveChat, .bottom-nav, .mobile-nav, .site-header')) continue;
+      if (el.type === 'hidden' || !tzControlScrollsWithPage(el)) continue;
       var r = el.getBoundingClientRect();
-      if (r.width < 8 || r.height < 8) return;
-      if (r.bottom > bandTop && r.top < bandBottom) occluded = true;
-    });
+      if (r.width < 8 || r.height < 8) continue;
+      if (r.bottom > bandTop && r.top < bandBottom) {
+        occluded = true;
+        break;
+      }
+    }
   }
   document.body.classList.toggle('tz-fab-occluded', occluded);
 }
