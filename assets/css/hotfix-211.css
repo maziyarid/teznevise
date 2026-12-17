@@ -1,0 +1,80 @@
+/* TNS-101 — theme override for the production order pill.
+   The pill and #mz-tz-campaign-contact-priority are printed by an MU plugin
+   that is not in this repo. These rules load inside the runtime bundle, which
+   is linked before that plugin CSS, so they use higher specificity and
+   !important. Do not dequeue the plugin.
+
+   Stack this file assumes (already on main, not restated here):
+   bottom nav 1100, header 3000, drawer 2000 (4000 below 1050px).
+   FABs stay at the theme scale of 1000. body.tz-field-focus is toggled by
+   unmerged PR #461; the :has(:focus) clause covers a focused field on main. */
+
+html body #mz-float-order-btn {
+  z-index: 1000 !important;
+}
+
+html body #mz-float-order-panel {
+  /* Above the bottom nav (1100), under the drawer (2000, 4000 on small screens) and the header (3000). */
+  z-index: 1500 !important;
+}
+
+/* Set by assets/js/order-pill.js when a page control intersects the pill.
+   Hiding on focus alone cannot run: the first tap hits the pill, not the field. */
+html body.tz-order-occluded #mz-float-order-btn {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 768px) {
+  html body #mz-float-order-btn {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - 168px) !important;
+    background: #145d4a !important;
+    white-space: nowrap !important;
+  }
+
+  html body #mz-float-order-panel {
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: translateX(-50%) !important;
+  }
+
+  html body.nav-open #mz-float-order-btn,
+  html body.nav-open #mz-float-order-panel,
+  html body.tz-field-focus #mz-float-order-btn,
+  html body:has(:is(input, textarea, select):focus) #mz-float-order-btn {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Beat #mz-tz-campaign-contact-priority (z-index 1300, 56px toggle). */
+  html body #tzFab.tz-fab-wrap,
+  html body .tz-fab-wrap.tz-fab-wrap--start {
+    z-index: 1000 !important;
+  }
+
+  html body #tzFabToggle.tz-fab-toggle {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+  }
+}
+
+@media (min-width: 769px) {
+  /* Plugin pins the pill on top of #tzLiveChat (left: 18px, bottom: 22px). */
+  html body #mz-float-order-btn {
+    bottom: 108px !important;
+  }
+
+  html body #mz-float-order-panel {
+    left: 18px !important;
+    bottom: 172px !important;
+  }
+}
