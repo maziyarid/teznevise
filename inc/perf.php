@@ -11,10 +11,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Ordered public CSS that must keep last-wins cascade.
  *
+ * Production (teznevise-2-preview) concatenates the v2 chain and does not
+ * ship the historical hotfix files. The order-pill override has to be last
+ * in that chain or the live runtime bundle never includes it. The legacy
+ * list is only the fallback for a checkout that has no v2-foundation.css.
+ *
  * @return string[] Relative to theme root.
  */
 function teznevise_runtime_css_files() {
-	$files = array(
+	$deployed = array(
+		'assets/css/v2-foundation.css',
+		'assets/css/blog.css',
+		'assets/css/page-extras.css',
+		'assets/css/wp-compat.css',
+		'assets/css/v2-compat.css',
+		'assets/css/v2-responsive.css',
+		'assets/css/hotfix-211.css',
+	);
+	$legacy = array(
 		'assets/css/tokens.css',
 		'assets/css/components.css',
 		'assets/css/pages.css',
@@ -35,7 +49,9 @@ function teznevise_runtime_css_files() {
 		'assets/css/hotfix-208.css',
 		'assets/css/hotfix-209.css',
 		'assets/css/hotfix-210.css',
+		'assets/css/hotfix-211.css',
 	);
+	$files = is_readable( TEZNEVISE_DIR . '/assets/css/v2-foundation.css' ) ? $deployed : $legacy;
 	return array_values(
 		array_filter(
 			$files,
