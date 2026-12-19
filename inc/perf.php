@@ -21,6 +21,7 @@ function teznevise_runtime_css_files() {
 		'assets/css/wp-compat.css',
 		'assets/css/v2-compat.css',
 		'assets/css/v2-responsive.css',
+		'assets/css/hotfix-211.css',
 		'assets/css/hotfix-212.css',
 	);
 	$legacy = array(
@@ -44,6 +45,7 @@ function teznevise_runtime_css_files() {
 		'assets/css/hotfix-208.css',
 		'assets/css/hotfix-209.css',
 		'assets/css/hotfix-210.css',
+		'assets/css/hotfix-211.css',
 		'assets/css/hotfix-212.css',
 	);
 	$files = is_readable( TEZNEVISE_DIR . '/assets/css/v2-foundation.css' ) ? $deployed : $legacy;

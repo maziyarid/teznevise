@@ -3,7 +3,7 @@
 ## 1.9.32 — 2026-12-19 — Wave 2B SEO and UX sprint
 
 - Theme 301s for `/sitemap.xml` and six thin-duplicate URLs. PDF/DOCX responses that still pass through WordPress get `X-Robots-Tag: noindex`.
-- Runtime CSS keeps the live v2 chain when `v2-foundation.css` is present and the legacy hotfix chain otherwise. `hotfix-212.css` is last on both lists.
+- Runtime CSS keeps the live v2 chain when `v2-foundation.css` is present and the legacy hotfix chain otherwise. `hotfix-211.css` stays ahead of `hotfix-212.css` on both lists when that file is present.
 - Visible `/thesis/` and `/service-statistics/` hub bands, statistics FAQ markup, nav link for تحلیل آماری پایان‌نامه, and contrast/tap-target/hero rules.
 - Sister-site `bluethesis.ir/statistical-analysis/` links and tool-page `/thesis/chapter-four/` links rewrite to `/service-statistics/`.
 

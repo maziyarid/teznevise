@@ -40,6 +40,9 @@ tns103_assert( false !== strpos( $sprint, 'FAQPage' ) || false !== strpos( $spri
 tns103_assert( false === strpos( $sprint, 'AggregateRating' ), 'sprint PHP does not emit AggregateRating' );
 tns103_assert( false !== strpos( $sprint, 'info947' ) && false !== strpos( $sprint, '1200' ) && false !== strpos( $sprint, '938' ), 'info947 dimensions are declared' );
 tns103_assert( false !== strpos( $perf, 'v2-foundation.css' ) && false !== strpos( $perf, 'hotfix-212.css' ), 'perf.php wires v2 and hotfix-212' );
+tns103_assert( false !== strpos( $perf, 'hotfix-211.css' ) && strpos( $perf, 'hotfix-211.css' ) < strpos( $perf, 'hotfix-212.css' ), 'hotfix-211 stays before hotfix-212' );
+tns103_assert( false === strpos( $sprint, 'teznevise_wave2b_enqueue_css' ), 'hotfix-212 is not enqueued a second time' );
+tns103_assert( false === strpos( $css, 'aspect-ratio: attr(' ), 'invalid attr aspect-ratio rule is gone' );
 tns103_assert( false !== strpos( $perf, 'hotfix-210.css' ), 'legacy runtime list still ends through hotfix-210 before 212' );
 tns103_assert( false !== strpos( $css, '--tz-color-muted: #4b5c56' ), 'muted token is #4b5c56' );
 tns103_assert( false !== strpos( $css, '--tz-color-quiet: #5a6a64' ), 'quiet token is #5a6a64' );

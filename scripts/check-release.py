@@ -273,6 +273,8 @@ def check_source_contracts() -> None:
         error("hotfix-210.css is not in the runtime CSS concat")
     if "hotfix-212.css" not in perf:
         error("hotfix-212.css is not in the runtime CSS concat")
+    if perf.find("hotfix-211.css") == -1 or perf.find("hotfix-211.css") > perf.find("hotfix-212.css"):
+        error("hotfix-211.css must stay in the runtime lists before hotfix-212.css")
     if "v2-foundation.css" not in perf or "v2-responsive.css" not in perf:
         error("perf.php does not keep the live v2 runtime list")
 

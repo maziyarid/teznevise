@@ -109,8 +109,9 @@ function teznevise_wave2b_rewrite_html( $html ) {
 		return $html;
 	}
 
-	$stats = esc_url( home_url( '/service-statistics/' ) );
-	$html  = preg_replace_callback(
+	$original = $html;
+	$stats    = esc_url( home_url( '/service-statistics/' ) );
+	$rewritten = preg_replace_callback(
 		'#<a\b([^>]*?)href=(["\'])https?://(?:www\.)?bluethesis\.ir/statistical-analysis/?\2([^>]*)>(.*?)</a>#is',
 		static function ( $m ) use ( $stats ) {
 			$attrs = $m[1] . $m[3];
@@ -119,7 +120,7 @@ function teznevise_wave2b_rewrite_html( $html ) {
 		},
 		$html
 	);
-	$html = is_string( $html ) ? $html : '';
+	$html = is_string( $rewritten ) ? $rewritten : $original;
 
 	if ( teznevise_wave2b_is_tool_view() && false !== strpos( $html, '<main' ) ) {
 		$html = preg_replace_callback(
@@ -141,7 +142,7 @@ function teznevise_wave2b_rewrite_html( $html ) {
 			},
 			$html
 		);
-		$html = is_string( $html ) ? $html : '';
+		$html = is_string( $html ) ? $html : $original;
 	}
 
 	$html = teznevise_wave2b_fix_info_image( $html );
@@ -197,9 +198,11 @@ function teznevise_wave2b_inject_secondary_cta( $html ) {
 	} else {
 		$btn = '<a class="btn-tz btn-outline-tz btn-lg-tz tz-hero-secondary-cta" href="#stats-tools-hub">ابزارهای رایگان آمار</a>';
 	}
-	$replaced = preg_replace(
-		'#(<div class="hero-actions[^"]*">)(.*?)(</div>)#is',
-		'$1$2' . $btn . '$3',
+	$replaced = preg_replace_callback(
+		'#(<section\b[^>]*tz-hero-split[^>]*>[\s\S]*?<div class="hero-actions[^"]*">)([\s\S]*?)(</div>)#i',
+		static function ( $m ) use ( $btn ) {
+			return $m[1] . $m[2] . $btn . $m[3];
+		},
 		$html,
 		1
 	);
@@ -557,15 +560,7 @@ function teznevise_wave2b_inject_morgan_table( $html ) {
 		$out .= '<tr><td>' . esc_html( $row[0] ) . '</td><td>' . esc_html( $row[1] ) . '</td></tr>';
 	}
 	$out .= '</tbody></table></div><p>برای دانلود جدول کامل و محاسبه کوکران از همین ابزار استفاده کنید.</p></div></section>';
-	$pos  = strpos( $html, '<main' );
-	if ( false === $pos ) {
-		return $html . $out;
-	}
-	$end = strpos( $html, '>', $pos );
-	if ( false === $end ) {
-		return $html;
-	}
-	return substr( $html, 0, $end + 1 ) . $out . substr( $html, $end + 1 );
+	return teznevise_wave2b_insert_before_disclosure( $html, $out );
 }
 
 /**
@@ -738,23 +733,3 @@ function teznevise_wave2b_legal_phrases( $text ) {
 }
 add_filter( 'the_content', 'teznevise_wave2b_legal_phrases', 12 );
 add_filter( 'the_title', 'teznevise_wave2b_legal_phrases', 12 );
-
-/**
- * Enqueue the sprint stylesheet after the runtime bundle so v2 and legacy both receive it.
- */
-function teznevise_wave2b_enqueue_css() {
-	if ( is_admin() ) {
-		return;
-	}
-	$rel = '/assets/css/hotfix-212.css';
-	if ( ! is_readable( TEZNEVISE_DIR . $rel ) ) {
-		return;
-	}
-	wp_enqueue_style(
-		'teznevise-wave2b',
-		TEZNEVISE_URI . $rel,
-		array(),
-		TEZNEVISE_VERSION
-	);
-}
-add_action( 'wp_enqueue_scripts', 'teznevise_wave2b_enqueue_css', 140 );

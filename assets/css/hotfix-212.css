@@ -143,12 +143,10 @@ ul.tez-builder-points li {
   color: var(--tz-color-text);
 }
 
-main img {
+main .article-content img,
+main .longcopy img,
+main img[src*="info947.png"] {
   height: auto;
-}
-
-main img[width][height] {
-  aspect-ratio: attr(width) / attr(height);
 }
 
 @media (max-width: 768px) {
