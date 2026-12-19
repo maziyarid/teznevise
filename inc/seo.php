@@ -18,6 +18,12 @@ function teznevise_seo_plugin_active() {
 }
 
 function teznevise_seo_description() {
+	if ( function_exists( 'teznevise_wave2b_current_seo' ) ) {
+		$wave = teznevise_wave2b_current_seo();
+		if ( is_array( $wave ) && ! empty( $wave['desc'] ) ) {
+			return $wave['desc'];
+		}
+	}
 	$description = '';
 	if ( is_front_page() ) {
 		$description = function_exists( 'teznevise_mod' ) ? teznevise_mod( 'hero_text', get_bloginfo( 'description' ) ) : get_bloginfo( 'description' );
