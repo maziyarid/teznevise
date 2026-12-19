@@ -4,6 +4,9 @@
  *
  * @package Teznevise
  */
+if ( function_exists( 'teznevise_wave2b_print_hubs' ) ) {
+	teznevise_wave2b_print_hubs();
+}
 if ( is_page() && function_exists( 'teznevise_the_page_leftover_content' ) ) {
 	ob_start();
 	teznevise_the_page_leftover_content();

@@ -85,6 +85,8 @@ def check_requires() -> None:
         "assets/css/hotfix-208.css",
         "assets/css/hotfix-209.css",
         "assets/css/hotfix-210.css",
+        "assets/css/hotfix-212.css",
+        "inc/sprint-wave2b.php",
         "inc/ai/class-ai-knowledge.php",
         "inc/legal-copy.php",
         "inc/waitlist.php",
@@ -269,6 +271,10 @@ def check_source_contracts() -> None:
         error("hotfix-209.css is not in the runtime CSS concat")
     if "hotfix-210.css" not in perf:
         error("hotfix-210.css is not in the runtime CSS concat")
+    if "hotfix-212.css" not in perf:
+        error("hotfix-212.css is not in the runtime CSS concat")
+    if "v2-foundation.css" not in perf or "v2-responsive.css" not in perf:
+        error("perf.php does not keep the live v2 runtime list")
 
     seo = (ROOT / "inc" / "seo.php").read_text(encoding="utf-8")
     if "function teznevise_split_faq_blocks" not in seo:
