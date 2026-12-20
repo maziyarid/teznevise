@@ -397,7 +397,6 @@ function teznevise_should_noindex() {
 		'account',
 		'join-us',
 		'careers',
-		'fair-use-policy',
 		'revision-policy',
 		'originality-guarantee',
 		'service-commitments',

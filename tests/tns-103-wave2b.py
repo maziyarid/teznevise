@@ -119,6 +119,29 @@ def main() -> int:
     else:
         ok("FAQPage JSON-LD emitter present")
 
+    noindex = re.search(
+        r"function teznevise_should_noindex\(\) \{[\s\S]*?\$noindex_slugs = array\(([\s\S]*?)\);",
+        seo,
+    )
+    if not noindex:
+        fail("noindex slug list is readable")
+    elif "'fair-use-policy'" in noindex.group(1):
+        fail("fair-use-policy is still a noindex slug")
+    else:
+        ok("fair-use-policy stays indexable")
+
+    compat = (ROOT / "inc/frontend-compat.php").read_text(encoding="utf-8")
+    if "$_POST['email']" not in compat or "Reply-To:" not in compat:
+        fail("lead handler omits email or Reply-To")
+    else:
+        ok("lead handler keeps email and Reply-To")
+    if "wp_die( esc_html__( 'درخواست نامعتبر است. لطفاً دوباره تلاش کنید.'" in compat:
+        fail("expired lead nonce still hard-dies")
+    elif "'expired'" not in compat or "دوباره تلاش کنید" not in compat:
+        fail("expired nonce retry message missing")
+    else:
+        ok("expired nonce returns a Persian retry")
+
     if ERRORS:
         print(f"{len(ERRORS)} checks failed", file=sys.stderr)
         return 1

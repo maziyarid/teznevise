@@ -2,6 +2,8 @@
 
 ## 1.9.32 — 2026-12-19 — Wave 2B SEO and UX sprint
 
+- `/fair-use-policy/` stays indexable: the slug is no longer in the theme noindex list, so the `/research-rules/` redirect target remains available to search if Rank Math is not overriding robots.
+- Lead mail includes a valid submitted email and sets `Reply-To` to that address. An expired form nonce returns the visitor to the form with a Persian retry message.
 - Theme 301s for `/sitemap.xml` and six thin-duplicate URLs. PDF/DOCX responses that still pass through WordPress get `X-Robots-Tag: noindex`.
 - Runtime CSS keeps the live v2 chain when `v2-foundation.css` is present and the legacy hotfix chain otherwise. `hotfix-211.css` stays ahead of `hotfix-212.css` on both lists when that file is present.
 - Visible `/thesis/` and `/service-statistics/` hub bands, statistics FAQ markup, nav link for تحلیل آماری پایان‌نامه, and contrast/tap-target/hero rules.
