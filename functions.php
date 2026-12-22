@@ -113,6 +113,8 @@ function teznevise_enqueue_assets() {
 
 	wp_enqueue_script( 'teznevise-chrome', TEZNEVISE_URI . '/assets/js/chrome.js', array(), TEZNEVISE_VERSION, true );
 	wp_script_add_data( 'teznevise-chrome', 'strategy', 'defer' );
+	wp_enqueue_script( 'teznevise-order-pill', TEZNEVISE_URI . '/assets/js/order-pill.js', array(), TEZNEVISE_VERSION, true );
+	wp_script_add_data( 'teznevise-order-pill', 'strategy', 'defer' );
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}
