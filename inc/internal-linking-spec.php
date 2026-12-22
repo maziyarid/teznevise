@@ -471,7 +471,10 @@ function teznevise_ils_filter_content( $content ) {
 	if ( ! empty( $GLOBALS['teznevise_ils_skip_content_filter'] ) ) {
 		return $content;
 	}
-	if ( function_exists( 'is_page' ) && is_page() && ! teznevise_ils_is_tool_view() ) {
+	if ( teznevise_ils_is_tool_view() ) {
+		return $content;
+	}
+	if ( function_exists( 'is_page' ) && is_page() ) {
 		return $content;
 	}
 	$path  = teznevise_ils_current_path();
@@ -498,10 +501,10 @@ function teznevise_ils_is_tool_view() {
 }
 
 /**
- * Print a visible block on the homepage and builder pages.
+ * Print a visible block on the homepage, builder pages, and calculator tools.
  *
- * Page leftover copy is collapsed, and the homepage never prints the_content,
- * so these views need a template hook rather than the_content alone.
+ * Page leftover copy is collapsed, tool templates often skip the_content, and
+ * the homepage never prints the_content, so these views use the footer hook.
  */
 function teznevise_ils_print_visible() {
 	if ( ! empty( $GLOBALS['teznevise_ils_printed'] ) ) {
@@ -512,10 +515,8 @@ function teznevise_ils_print_visible() {
 	}
 	$is_front = function_exists( 'is_front_page' ) && is_front_page();
 	$is_page  = function_exists( 'is_page' ) && is_page();
-	if ( ! $is_front && ! $is_page ) {
-		return;
-	}
-	if ( teznevise_ils_is_tool_view() ) {
+	$is_tool  = teznevise_ils_is_tool_view();
+	if ( ! $is_front && ! $is_page && ! $is_tool ) {
 		return;
 	}
 	$path     = teznevise_ils_current_path();

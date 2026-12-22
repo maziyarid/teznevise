@@ -16,7 +16,12 @@ function add_action() {}
 function is_admin() { return false; }
 function is_front_page() { return '/' === teznevise_ils_current_path(); }
 function is_page() { return false; }
-function is_page_template() { return false; }
+function is_page_template( $template = '' ) {
+	$path = isset( $GLOBALS['teznevise_ils_test_path'] ) ? (string) $GLOBALS['teznevise_ils_test_path'] : '';
+	return 'page-tool.php' === $template && false !== strpos( $path, '/online-calculation-tools/' );
+}
+function get_the_ID() { return 1; }
+function get_post_field( $field, $post_id ) { return ''; }
 function home_url( $path = '' ) { return 'https://teznevise.ir' . $path; }
 function esc_url( $url ) { return (string) $url; }
 function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
@@ -83,7 +88,26 @@ ils_assert( false !== strpos( $proposal, 'بر اساس مقطع' ), 'proposal p
 ils_assert( false !== strpos( $proposal, 'href="https://teznevise.ir/proposal/phd/"' ), 'proposal page links to /proposal/phd/' );
 ils_assert( false !== strpos( $proposal, 'مشاوره پروپوزال دکتری' ), 'proposal child card uses the spec anchor' );
 
-$once  = teznevise_ils_filter_content( '<p>body</p>' );
+$tool_cases = array(
+	array( '/online-calculation-tools/chi-square-calculator/', 'https://teznevise.ir/thesis/', 'راهنمای مسیر پژوهش کارشناسی ارشد' ),
+	array( '/online-calculation-tools/regression-calculator/', 'https://teznevise.ir/thesis/', 'راهنمایی تحلیل داده‌های پایان‌نامه' ),
+	array( '/online-calculation-tools/sample-size-calculator/', 'https://teznevise.ir/proposal/', 'طراحی روش نمونه‌گیری در پروپوزال' ),
+);
+foreach ( $tool_cases as $tool_case ) {
+	$GLOBALS['teznevise_ils_printed']   = false;
+	$GLOBALS['teznevise_ils_test_path'] = $tool_case[0];
+	$filtered                           = teznevise_ils_filter_content( '<p>calculator body</p>' );
+	ils_assert( '<p>calculator body</p>' === $filtered, $tool_case[0] . ' is not injected through the_content' );
+	ils_assert( false === strpos( $filtered, 'tz-ils-block' ), $tool_case[0] . ' the_content output has no spec block' );
+	ob_start();
+	teznevise_ils_print_visible();
+	$printed = (string) ob_get_clean();
+	ils_assert( false !== strpos( $printed, 'tz-ils-block' ), $tool_case[0] . ' prints through the visible footer hook' );
+	ils_assert( false !== strpos( $printed, 'href="' . $tool_case[1] . '"' ), $tool_case[0] . ' visible block emits ' . $tool_case[1] );
+	ils_assert( false !== strpos( $printed, '>' . $tool_case[2] . '</a>' ), $tool_case[0] . ' visible block uses exact anchor ' . $tool_case[2] );
+}
+
+$GLOBALS['teznevise_ils_printed']   = false;
 $GLOBALS['teznevise_ils_test_path'] = '/research-abc/';
 $first = teznevise_ils_build_block( '/research-abc/', '<p>body</p>' );
 $again = teznevise_ils_build_block( '/research-abc/', $first );
