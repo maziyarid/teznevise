@@ -61,6 +61,15 @@ function wp_json_encode( $data, $options = 0, $depth = 512 ) {
 function wp_strip_all_tags( $text ) {
 	return trim( preg_replace( '/\s+/u', ' ', strip_tags( (string) $text ) ) );
 }
+function get_page_by_path( $slug ) {
+	if ( ! empty( $GLOBALS['tz_pack_published'][ $slug ] ) ) {
+		return (object) array(
+			'post_status' => 'publish',
+			'post_name'   => $slug,
+		);
+	}
+	return null;
+}
 
 require $root . '/inc/service-pages-pack.php';
 
@@ -87,7 +96,15 @@ $expected = array(
 			'منابع من با چند سبک نوشته شده اند؛ درست می شود؟',
 			'فایل PDF هم تحویل داده می شود؟',
 		),
-		'links' => array( '/thesis/', '/thesis/phd/', '/proposal/', '/proposal/phd/', '/service-editing/', '/download/' ),
+		'links' => array(
+			'/thesis/',
+			'/thesis/phd/',
+			'/proposal/',
+			'/proposal/phd/',
+			'/service-editing/',
+			'/download/payame-noor-mashhad-graduate-forms/',
+			'/download/ferdowsi-engineering-graduate-forms/',
+		),
 	),
 	'service-translation' => array(
 		'title' => 'ترجمه تخصصی پایان نامه، چکیده و مقاله دانشگاهی | تزنویسه',
@@ -124,7 +141,8 @@ foreach ( $expected as $slug => $want ) {
 		tz_pack_assert( false !== strpos( $html, esc_html( $faq ) ), "{$path} FAQ: {$faq}" );
 	}
 	foreach ( $want['links'] as $link ) {
-		tz_pack_assert( false !== strpos( $html, $link ), "{$path} links to {$link}" );
+		$href = 'href="' . esc_url( home_url( $link ) ) . '"';
+		tz_pack_assert( false !== strpos( $html, $href ), "{$path} links to {$link}" );
 	}
 
 	preg_match( '#<script type="application/ld\+json">(.*?)</script>#s', $html, $m );
@@ -156,6 +174,39 @@ foreach ( $expected as $slug => $want ) {
 
 	tz_pack_assert( $want['title'] === teznevise_service_pages_pack_filter_title( 'Page not found' ), "{$path} title filter replaces 404 placeholder" );
 	tz_pack_assert( $want['meta'] === teznevise_service_pages_pack_filter_metadesc( '' ), "{$path} meta filter fills empty description" );
+
+	$_SERVER['REQUEST_URI'] = '/' . $slug;
+	tz_pack_assert( '/' . $slug . '/' === teznevise_service_pages_pack_slash_redirect_target(), "{$path} slashless request 301s to the slashed URL" );
+	$_SERVER['REQUEST_URI'] = $path;
+	tz_pack_assert( '' === teznevise_service_pages_pack_slash_redirect_target(), "{$path} slashed request does not redirect" );
+
+	$robots = teznevise_service_pages_pack_filter_robots(
+		array(
+			'noindex'  => true,
+			'nofollow' => true,
+		)
+	);
+	tz_pack_assert( ! empty( $robots['index'] ) && empty( $robots['noindex'] ), "{$path} robots filter removes noindex" );
+
+	$query = (object) array(
+		'is_404'      => true,
+		'is_page'     => false,
+		'is_singular' => false,
+		'is_home'     => false,
+	);
+	tz_pack_assert( true === teznevise_service_pages_pack_pre_handle_404( false, $query ), "{$path} pre_handle_404 clears the 404" );
+	tz_pack_assert( false === $query->is_404, "{$path} query is no longer a 404" );
+
+	ob_start();
+	teznevise_service_pages_pack_wp_head();
+	$head = (string) ob_get_clean();
+	tz_pack_assert( 1 === substr_count( $head, 'rel="canonical"' ), "{$path} prints one canonical" );
+	tz_pack_assert( false !== strpos( $head, 'https://teznevise.ir' . $path ), "{$path} canonical is self-referencing" );
+
+	$GLOBALS['tz_pack_published'][ $slug ] = true;
+	tz_pack_assert( null === teznevise_service_pages_pack_active(), "{$path} yields to a published WordPress page" );
+	tz_pack_assert( 'Keep this title' === teznevise_service_pages_pack_filter_title( 'Keep this title' ), "{$path} leaves a published page title unchanged" );
+	unset( $GLOBALS['tz_pack_published'][ $slug ] );
 }
 
 $source = file_get_contents( $root . '/inc/service-pages-pack.php' );

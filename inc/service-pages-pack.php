@@ -18,6 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string, array<string, mixed>>
  */
 function teznevise_service_pages_pack() {
+	static $pages = null;
+	if ( null !== $pages ) {
+		return $pages;
+	}
 	$org = array(
 		'@type' => 'Organization',
 		'@id'   => 'https://teznevise.ir/#organization',
@@ -25,7 +29,7 @@ function teznevise_service_pages_pack() {
 		'url'   => 'https://teznevise.ir/',
 	);
 
-	return array(
+	$catalog = array(
 		'service-editing'     => array(
 			'slug'        => 'service-editing',
 			'path'        => '/service-editing/',
@@ -510,6 +514,8 @@ function teznevise_service_pages_pack() {
 			),
 		),
 	);
+	$pages = $catalog;
+	return $pages;
 }
 
 /**
@@ -531,11 +537,12 @@ function teznevise_service_pages_pack_normalize_path( $path ) {
 
 /**
  * Current request path, stripped of the home subdirectory if needed.
+ * Trailing slash is preserved so slashless URLs can 301.
  *
  * @return string
  */
-function teznevise_service_pages_pack_request_path() {
-	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+function teznevise_service_pages_pack_raw_request_path() {
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
 	if ( function_exists( 'wp_unslash' ) ) {
 		$uri = (string) wp_unslash( $uri );
 	} else {
@@ -549,7 +556,20 @@ function teznevise_service_pages_pack_request_path() {
 			$path = substr( $path, strlen( $home_path ) );
 		}
 	}
-	return teznevise_service_pages_pack_normalize_path( $path );
+	$path = (string) $path;
+	if ( '' === $path ) {
+		return '/';
+	}
+	return $path;
+}
+
+/**
+ * Current request path, stripped of the home subdirectory if needed.
+ *
+ * @return string
+ */
+function teznevise_service_pages_pack_request_path() {
+	return teznevise_service_pages_pack_normalize_path( teznevise_service_pages_pack_raw_request_path() );
 }
 
 /**
@@ -580,6 +600,40 @@ function teznevise_service_pages_pack_resolve( $path_or_slug ) {
  */
 function teznevise_service_pages_pack_current() {
 	return teznevise_service_pages_pack_resolve( teznevise_service_pages_pack_request_path() );
+}
+
+/**
+ * Pack page that should be served for this request.
+ * A published WordPress page with the same slug wins.
+ *
+ * @return array<string, mixed>|null
+ */
+function teznevise_service_pages_pack_active() {
+	$page = teznevise_service_pages_pack_current();
+	if ( ! $page ) {
+		return null;
+	}
+	if ( teznevise_service_pages_pack_has_published_page( $page['slug'] ) ) {
+		return null;
+	}
+	return $page;
+}
+
+/**
+ * Trailing-slash target when the request matches a pack slug without a slash.
+ *
+ * @return string Empty string when no redirect is needed.
+ */
+function teznevise_service_pages_pack_slash_redirect_target() {
+	$raw  = teznevise_service_pages_pack_raw_request_path();
+	$page = teznevise_service_pages_pack_resolve( $raw );
+	if ( ! $page ) {
+		return '';
+	}
+	if ( '/' === substr( $raw, -1 ) ) {
+		return '';
+	}
+	return $page['path'];
 }
 
 /**
@@ -721,7 +775,7 @@ function teznevise_service_pages_pack_render_section( $section ) {
 	if ( ! empty( $section['table']['headers'] ) && ! empty( $section['table']['rows'] ) ) {
 		$html .= '<table><thead><tr>';
 		foreach ( $section['table']['headers'] as $header ) {
-			$html .= '<th>' . teznevise_service_pages_pack_esc_html( $header ) . '</th>';
+			$html .= '<th scope="col">' . teznevise_service_pages_pack_esc_html( $header ) . '</th>';
 		}
 		$html .= '</tr></thead><tbody>';
 		foreach ( $section['table']['rows'] as $row ) {
@@ -853,42 +907,12 @@ function teznevise_service_pages_pack_render_document( $path_or_slug ) {
 }
 
 /**
- * Whether a title looks unset or like a 404 placeholder.
- *
- * @param string               $title Current title.
- * @param array<string, mixed> $page  Pack page.
- * @return bool
- */
-function teznevise_service_pages_pack_is_placeholder_title( $title, $page ) {
-	$title = trim( wp_strip_all_tags_safe( $title ) );
-	if ( '' === $title ) {
-		return true;
-	}
-	$needles = array(
-		'page not found',
-		'404',
-		'صفحه پیدا نشد',
-		'برگه پیدا نشد',
-		$page['slug'],
-		$page['h1'],
-	);
-	$lower = function_exists( 'mb_strtolower' ) ? mb_strtolower( $title, 'UTF-8' ) : strtolower( $title );
-	foreach ( $needles as $needle ) {
-		$n = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $needle, 'UTF-8' ) : strtolower( (string) $needle );
-		if ( $lower === $n || false !== strpos( $lower, $n ) ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
  * Strip tags without requiring WordPress in CLI.
  *
  * @param string $text Text.
  * @return string
  */
-function wp_strip_all_tags_safe( $text ) {
+function teznevise_service_pages_pack_strip_tags( $text ) {
 	if ( function_exists( 'wp_strip_all_tags' ) ) {
 		return wp_strip_all_tags( (string) $text );
 	}
@@ -902,12 +926,8 @@ function wp_strip_all_tags_safe( $text ) {
  * @return string
  */
 function teznevise_service_pages_pack_filter_title( $title ) {
-	$page = teznevise_service_pages_pack_current();
+	$page = teznevise_service_pages_pack_active();
 	if ( ! $page ) {
-		return $title;
-	}
-	$title = is_string( $title ) ? $title : '';
-	if ( teznevise_service_pages_pack_has_published_page( $page['slug'] ) && '' !== trim( $title ) && ! teznevise_service_pages_pack_is_placeholder_title( $title, $page ) ) {
 		return $title;
 	}
 	return $page['title'];
@@ -920,12 +940,8 @@ function teznevise_service_pages_pack_filter_title( $title ) {
  * @return string
  */
 function teznevise_service_pages_pack_filter_metadesc( $desc ) {
-	$page = teznevise_service_pages_pack_current();
+	$page = teznevise_service_pages_pack_active();
 	if ( ! $page ) {
-		return $desc;
-	}
-	$desc = is_string( $desc ) ? trim( $desc ) : '';
-	if ( teznevise_service_pages_pack_has_published_page( $page['slug'] ) && '' !== $desc ) {
 		return $desc;
 	}
 	return $page['meta'];
@@ -938,7 +954,7 @@ function teznevise_service_pages_pack_filter_metadesc( $desc ) {
  * @return array<string, mixed>|string
  */
 function teznevise_service_pages_pack_filter_robots( $robots ) {
-	if ( ! teznevise_service_pages_pack_current() ) {
+	if ( ! teznevise_service_pages_pack_active() ) {
 		return $robots;
 	}
 	if ( is_array( $robots ) ) {
@@ -958,7 +974,7 @@ function teznevise_service_pages_pack_filter_robots( $robots ) {
  * @return bool
  */
 function teznevise_service_pages_pack_pre_handle_404( $preempt, $wp_query ) {
-	if ( ! teznevise_service_pages_pack_current() ) {
+	if ( ! teznevise_service_pages_pack_active() ) {
 		return $preempt;
 	}
 	if ( is_object( $wp_query ) ) {
@@ -974,11 +990,22 @@ function teznevise_service_pages_pack_pre_handle_404( $preempt, $wp_query ) {
  * Serve the pack page with HTTP 200.
  */
 function teznevise_service_pages_pack_template_redirect() {
-	$page = teznevise_service_pages_pack_current();
-	if ( ! $page ) {
+	if ( function_exists( 'is_admin' ) && is_admin() ) {
 		return;
 	}
-	if ( function_exists( 'is_admin' ) && is_admin() ) {
+
+	$slash_target = teznevise_service_pages_pack_slash_redirect_target();
+	if ( '' !== $slash_target && ! teznevise_service_pages_pack_has_published_page( trim( $slash_target, '/' ) ) ) {
+		$location = teznevise_service_pages_pack_url( $slash_target );
+		if ( function_exists( 'wp_safe_redirect' ) ) {
+			wp_safe_redirect( $location, 301 );
+			exit;
+		}
+		return;
+	}
+
+	$page = teznevise_service_pages_pack_active();
+	if ( ! $page ) {
 		return;
 	}
 
@@ -1008,7 +1035,7 @@ function teznevise_service_pages_pack_template_redirect() {
  * Print canonical, optional meta description, and JSON-LD.
  */
 function teznevise_service_pages_pack_wp_head() {
-	$page = teznevise_service_pages_pack_current();
+	$page = teznevise_service_pages_pack_active();
 	if ( ! $page ) {
 		return;
 	}
@@ -1032,7 +1059,7 @@ function teznevise_service_pages_pack_wp_head() {
  * @return array<int, string>
  */
 function teznevise_service_pages_pack_body_class( $classes ) {
-	$page = teznevise_service_pages_pack_current();
+	$page = teznevise_service_pages_pack_active();
 	if ( $page ) {
 		$classes[] = 'page';
 		$classes[] = 'page-template-page-service';
