@@ -14,7 +14,6 @@ div[id^="chaty-"],
 .tz-live-chat-btn {
   right: 22px !important;
   left: auto !important;
-  bottom: 22px !important;
 }
 
 @media (max-width: 1050px) {
@@ -54,14 +53,12 @@ div[id^="chaty-"],
   .tz-fab-wrap {
     left: 16px !important;
     right: auto !important;
-    bottom: 84px !important;
   }
   #tzLiveChat,
   .tz-livechat,
   .tz-live-chat-btn {
     right: 16px !important;
     left: auto !important;
-    bottom: 84px !important;
   }
 }
 

@@ -222,3 +222,62 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+/* TNS-100: hide the corner FABs while a form field is focused, and while a
+   control sits in the band above the bottom nav (mobile CSS). */
+function tzSyncFieldFocus() {
+  var active = document.activeElement;
+  var on = !!(active && typeof active.matches === 'function' && active.matches('input, select, textarea'));
+  document.body.classList.toggle('tz-field-focus', on);
+}
+function tzControlScrollsWithPage(el) {
+  if (!el || el.id === 'mz-float-order-btn') return false;
+  var node = el;
+  while (node && node !== document.documentElement) {
+    var pos = window.getComputedStyle(node).position;
+    if (pos === 'fixed' || pos === 'sticky') return false;
+    node = node.parentElement;
+  }
+  return true;
+}
+function tzSyncFabOcclusion() {
+  var narrow = window.matchMedia('(max-width: 768px)').matches;
+  var occluded = false;
+  if (narrow) {
+    var bandTop = window.innerHeight - 160;
+    var bandBottom = window.innerHeight - 64;
+    var controls = document.querySelectorAll('input, select, textarea, button');
+    for (var i = 0; i < controls.length; i++) {
+      var el = controls[i];
+      if (el.closest('#tzFab, #tzLiveChat, .bottom-nav, .mobile-nav, .site-header')) continue;
+      if (el.type === 'hidden' || !tzControlScrollsWithPage(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      if (r.bottom > bandTop && r.top < bandBottom) {
+        occluded = true;
+        break;
+      }
+    }
+  }
+  document.body.classList.toggle('tz-fab-occluded', occluded);
+}
+document.addEventListener('focusin', tzSyncFieldFocus);
+document.addEventListener('focusout', function () {
+  window.setTimeout(tzSyncFieldFocus, 0);
+});
+var tzFabOcclusionQueued = false;
+function tzQueueFabOcclusion() {
+  if (tzFabOcclusionQueued) return;
+  tzFabOcclusionQueued = true;
+  window.requestAnimationFrame(function () {
+    tzFabOcclusionQueued = false;
+    tzSyncFabOcclusion();
+  });
+}
+document.addEventListener('scroll', tzQueueFabOcclusion, { passive: true });
+window.addEventListener('resize', tzQueueFabOcclusion);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', tzSyncFabOcclusion);
+} else {
+  tzSyncFabOcclusion();
+}
