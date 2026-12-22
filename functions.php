@@ -42,6 +42,7 @@ if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 	require_once TEZNEVISE_DIR . '/inc/migration/auto-run.php';
 }
 require_once TEZNEVISE_DIR . '/inc/frontend-compat.php';
+require_once TEZNEVISE_DIR . '/inc/sabt-sefaresh.php';
 require_once TEZNEVISE_DIR . '/inc/tezcoin.php';
 require_once TEZNEVISE_DIR . '/inc/legal-pages.php';
 require_once TEZNEVISE_DIR . '/inc/legal-copy.php';
@@ -113,6 +114,9 @@ function teznevise_enqueue_assets() {
 
 	wp_enqueue_script( 'teznevise-chrome', TEZNEVISE_URI . '/assets/js/chrome.js', array(), TEZNEVISE_VERSION, true );
 	wp_script_add_data( 'teznevise-chrome', 'strategy', 'defer' );
+	$tez_float_guard = TEZNEVISE_DIR . '/assets/js/floating-order-guard.js';
+	$tez_float_ver   = is_readable( $tez_float_guard ) ? (string) filemtime( $tez_float_guard ) : TEZNEVISE_VERSION;
+	wp_enqueue_script( 'teznevise-floating-order-guard', TEZNEVISE_URI . '/assets/js/floating-order-guard.js', array(), $tez_float_ver, true );
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}
