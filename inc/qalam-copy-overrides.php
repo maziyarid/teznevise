@@ -394,10 +394,29 @@ function teznevise_qalam_html_has_existing_arshad_h2( $html ) {
 }
 
 /**
+ * Offset of the collapsed classic-disclosure wrapper, if present.
+ *
+ * The live /thesis/ ارشد H2 sits inside `.tz-classic-disclosure__rest`,
+ * which is `display:none` while the disclosure is collapsed. The A1 block
+ * must be printed before that wrapper so it stays visible.
+ *
+ * @param string $html HTML.
+ * @return int|false Byte offset of the wrapper opening tag, or false.
+ */
+function teznevise_qalam_disclosure_wrapper_offset( $html ) {
+	$html = (string) $html;
+	if ( preg_match( '/<(div|section)\b[^>]*\bclass=(["\'])[^"\']*\btz-classic-disclosure\b(?!__)[^"\']*\2[^>]*>/i', $html, $match, PREG_OFFSET_CAPTURE ) ) {
+		return (int) $match[0][1];
+	}
+	return false;
+}
+
+/**
  * Insert the A1 expansion into HTML idempotently.
  *
- * Prefers expanding the existing ارشد H2. Falls back to insertion before
- * </main>, then append.
+ * When a collapsed disclosure wrapper is present, the block is inserted
+ * immediately before that wrapper so it stays outside `__rest`. Otherwise
+ * the existing ارشد H2 is expanded in place, then `</main>`, then append.
  *
  * @param string $html Page or content HTML.
  * @return string
@@ -412,6 +431,11 @@ function teznevise_qalam_inject_arshad_html( $html ) {
 	$block       = teznevise_qalam_arshad_block_html( $existing_h2 );
 	if ( '' === $block ) {
 		return $html;
+	}
+
+	$disclosure_at = teznevise_qalam_disclosure_wrapper_offset( $html );
+	if ( false !== $disclosure_at ) {
+		return substr( $html, 0, $disclosure_at ) . $block . substr( $html, $disclosure_at );
 	}
 
 	if ( $existing_h2 && preg_match( '/<h2\b[^>]*>[^<]*کارشناسی ارشد[^<]*<\/h2>/u', $html, $match, PREG_OFFSET_CAPTURE ) ) {

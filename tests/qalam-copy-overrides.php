@@ -208,6 +208,27 @@ $plain_two = teznevise_qalam_inject_arshad_html( $plain );
 qalam_assert( false !== strpos( $plain, '<h2 id="qalam-payan-name-karshenasi-arshad">' ), 'standalone /thesis/ expansion uses the Qalam H2' );
 qalam_assert( $plain === $plain_two, 'standalone /thesis/ expansion is idempotent' );
 
+$disclosure_html = '<main><h1>انجام پایان نامه کارشناسی ارشد و دکتری</h1>'
+	. '<div class="tz-classic-disclosure is-collapsed">'
+	. '<div class="tz-classic-disclosure__visible"><p>خلاصه</p></div>'
+	. '<div class="tz-classic-disclosure__rest">'
+	. '<h2>انجام پایان نامه کارشناسی ارشد؛ چه کمکی می توان از مشاور گرفت؟</h2>'
+	. '<p>متن پنهان</p>'
+	. '</div>'
+	. '<button type="button">ادامه مطلب</button>'
+	. '</div></main>';
+$disclosure_once = teznevise_qalam_inject_arshad_html( $disclosure_html );
+$disclosure_twice = teznevise_qalam_inject_arshad_html( $disclosure_once );
+$marker_at       = strpos( $disclosure_once, 'tz-qalam-arshad-expand' );
+$rest_at         = strpos( $disclosure_once, 'tz-classic-disclosure__rest' );
+$wrapper_at      = strpos( $disclosure_once, 'tz-classic-disclosure' );
+qalam_assert( false !== $marker_at, 'disclosure fixture receives the A1 marker class' );
+qalam_assert( false !== $rest_at && $marker_at < $rest_at, 'A1 block is injected before tz-classic-disclosure__rest' );
+qalam_assert( false !== $wrapper_at && $marker_at < $wrapper_at, 'A1 block is injected before the collapsed disclosure wrapper' );
+qalam_assert( false === strpos( substr( $disclosure_once, (int) $rest_at ), 'tz-qalam-arshad-expand' ), 'A1 block is never placed inside tz-classic-disclosure__rest' );
+qalam_assert( $disclosure_once === $disclosure_twice, 'disclosure placement stays idempotent on a second pass' );
+qalam_assert( 1 === substr_count( $disclosure_twice, 'tz-qalam-arshad-expand' ), 'disclosure fixture keeps a single A1 block after two passes' );
+
 $corpus .= $first . $plain;
 $module  = (string) file_get_contents( dirname( __DIR__ ) . '/inc/qalam-copy-overrides.php' );
 
