@@ -94,6 +94,11 @@ tz_assert( false === strpos( $rewritten, '/sabt-sefaresh' ), 'rewritten HTML no 
 tz_assert( 3 === substr_count( $rewritten, 'https://teznevise.ir/inquiry/' ), 'three sabt-sefaresh hrefs rewrite to inquiry' );
 tz_assert( false !== strpos( $rewritten, 'href="/inquiry/"' ), 'unrelated inquiry href is preserved' );
 
+$query_html = '<a href="/sabt-sefaresh/?utm_source=x">کمپین</a> <a href="//teznevise.ir/sabt-sefaresh/#form">پروتکل</a>';
+$query_rewritten = teznevise_rewrite_sabt_sefaresh_hrefs( $query_html );
+tz_assert( false !== strpos( $query_rewritten, 'href="https://teznevise.ir/inquiry/?utm_source=x"' ), 'query href rewrites and keeps utm_source' );
+tz_assert( false !== strpos( $query_rewritten, 'href="https://teznevise.ir/inquiry/#form"' ), 'protocol-relative href rewrites and keeps fragment' );
+
 $_SERVER['REQUEST_URI'] = '/sabt-sefaresh/';
 $tz_redirect            = null;
 teznevise_redirect_sabt_sefaresh();
@@ -105,6 +110,11 @@ $_SERVER['REQUEST_URI'] = '/sabt-sefaresh';
 $tz_redirect            = null;
 teznevise_redirect_sabt_sefaresh();
 tz_assert( is_array( $tz_redirect ) && 301 === (int) $tz_redirect['status'], 'unslash path also 301s' );
+
+$_SERVER['REQUEST_URI'] = '/sabt-sefaresh/?utm_source=x&gclid=1';
+$tz_redirect            = null;
+teznevise_redirect_sabt_sefaresh();
+tz_assert( isset( $tz_redirect['location'] ) && 'https://teznevise.ir/inquiry/?utm_source=x&gclid=1' === $tz_redirect['location'], 'redirect keeps the original query string' );
 
 $_SERVER['REQUEST_URI'] = '/inquiry/';
 $tz_redirect            = null;

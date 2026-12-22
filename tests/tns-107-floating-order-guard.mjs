@@ -52,8 +52,17 @@ assert(
   guard.normalizeIranianMobile('989123456789') === '09123456789',
   '989... prefix normalizes to 09123456789'
 );
+assert(
+  guard.normalizeIranianMobile('9123456789') === '09123456789',
+  '10-digit mobile without leading 0 normalizes to 09123456789'
+);
+assert(
+  guard.normalizeIranianMobile('+98 (0) 912-345-6789') === '09123456789',
+  '+98 (0) mobile normalizes to 09123456789'
+);
 assert(guard.isValidIranianMobile('09123456789') === true, 'ASCII 09 mobile is valid');
 assert(guard.isValidIranianMobile('۰۹۱۲۳۴۵۶۷۸۹') === true, 'Persian 09 mobile is valid after normalize');
+assert(guard.isValidIranianMobile('9123456789') === true, 'mobile without leading 0 is valid after normalize');
 assert(guard.isValidIranianMobile('12345') === false, 'short number is rejected');
 assert(guard.isValidIranianMobile('08123456789') === false, 'non-09 prefix is rejected');
 assert(guard.isValidIranianMobile('') === false, 'empty phone is rejected');
@@ -94,6 +103,16 @@ function createFakeForm(phoneValue) {
       name: 'mz_phone',
       value: phoneValue,
       focused: false,
+      attrs: {},
+      setAttribute(name, value) {
+        this.attrs[name] = String(value);
+      },
+      removeAttribute(name) {
+        delete this.attrs[name];
+      },
+      getAttribute(name) {
+        return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+      },
       focus() {
         this.focused = true;
       },
@@ -115,7 +134,16 @@ function createFakeForm(phoneValue) {
       return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
     },
   };
-  const msg = { textContent: '' };
+  const msg = {
+    textContent: '',
+    attrs: {},
+    setAttribute(name, value) {
+      this.attrs[name] = String(value);
+    },
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    },
+  };
   const form = {
     id: 'mz-float-order-form',
     fields,
@@ -257,6 +285,9 @@ function createEnv(formBundle, fetchImpl) {
     'invalid phone shows the Persian inline error'
   );
   assert(bundle.fields.mz_phone.focused === true, 'invalid phone focuses mz_phone');
+  assert(bundle.fields.mz_phone.getAttribute('aria-invalid') === 'true', 'invalid phone sets aria-invalid');
+  assert(bundle.msg.getAttribute('role') === 'status', 'message container gets role=status');
+  assert(bundle.msg.getAttribute('aria-live') === 'polite', 'message container gets aria-live=polite');
 }
 
 // Capture listener is registered.
@@ -380,6 +411,30 @@ function createEnv(formBundle, fetchImpl) {
   await new Promise((r) => setTimeout(r, 20));
   assert(bundle.button.disabled === false, 'submit button is re-enabled in finally');
   assert(bundle.button.getAttribute('aria-busy') !== 'true', 'aria-busy is cleared after the request');
+}
+
+// Stalled fetch times out, shows the generic error, and unlocks the button.
+{
+  const bundle = createFakeForm('09123456789');
+  const env = createEnv(bundle, (url, opts) => new Promise((resolve, reject) => {
+    if (opts && opts.signal) {
+      opts.signal.addEventListener('abort', () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    }
+  }));
+  env.timeoutMs = 30;
+  guard.bindFloatingOrderForm(env);
+  bundle.form.dispatchSubmit();
+  await new Promise((r) => setTimeout(r, 80));
+  assert(env.posted.length === 1, 'stalled request still starts one POST');
+  assert(
+    bundle.msg.textContent === 'خطایی رخ داد. لطفا دوباره تلاش کنید.',
+    'stalled request shows the Persian fallback after timeout'
+  );
+  assert(bundle.button.disabled === false, 'submit button unlocks after timeout');
 }
 
 if (failures) {

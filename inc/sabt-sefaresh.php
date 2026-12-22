@@ -39,11 +39,17 @@ function teznevise_redirect_sabt_sefaresh() {
 	if ( empty( $_SERVER['REQUEST_URI'] ) ) {
 		return;
 	}
-	$path = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH );
+	$request_uri = wp_unslash( $_SERVER['REQUEST_URI'] );
+	$path        = (string) wp_parse_url( $request_uri, PHP_URL_PATH );
 	if ( ! teznevise_is_sabt_sefaresh_path( $path ) ) {
 		return;
 	}
-	wp_safe_redirect( home_url( '/inquiry/' ), 301 );
+	$target = home_url( '/inquiry/' );
+	$query  = wp_parse_url( $request_uri, PHP_URL_QUERY );
+	if ( is_string( $query ) && '' !== $query ) {
+		$target .= ( false === strpos( $target, '?' ) ? '?' : '&' ) . $query;
+	}
+	wp_safe_redirect( $target, 301 );
 	if ( ! defined( 'TEZNEVISE_TESTING' ) ) {
 		exit;
 	}
@@ -60,9 +66,16 @@ function teznevise_rewrite_sabt_sefaresh_hrefs( $content ) {
 	if ( ! is_string( $content ) || '' === $content ) {
 		return $content;
 	}
-	$rewritten = preg_replace(
-		'#href=(["\'])(?:https?://(?:www\.)?teznevise\.ir)?/sabt-sefaresh/?\1#i',
-		'href=$1https://teznevise.ir/inquiry/$1',
+	$target    = home_url( '/inquiry/' );
+	$rewritten = preg_replace_callback(
+		'~href=(["\'])(?:(?:https?:)?//(?:www\.)?teznevise\.ir)?/sabt-sefaresh/?(?:([?#])([^"\']*))?\1~i',
+		static function ( $matches ) use ( $target ) {
+			$suffix = '';
+			if ( ! empty( $matches[2] ) ) {
+				$suffix = $matches[2] . ( isset( $matches[3] ) ? $matches[3] : '' );
+			}
+			return 'href=' . $matches[1] . $target . $suffix . $matches[1];
+		},
 		$content
 	);
 	return is_string( $rewritten ) ? $rewritten : $content;

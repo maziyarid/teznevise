@@ -36,14 +36,21 @@
 
   function normalizeIranianMobile(value) {
     var digits = toAsciiDigits(value).replace(/[\s\-()]/g, '');
+    var rest = digits;
     if (digits.indexOf('+98') === 0) {
-      digits = '0' + digits.slice(3);
+      rest = digits.slice(3);
     } else if (digits.indexOf('0098') === 0) {
-      digits = '0' + digits.slice(4);
-    } else if (digits.indexOf('98') === 0 && digits.length === 12) {
-      digits = '0' + digits.slice(2);
+      rest = digits.slice(4);
+    } else if (digits.indexOf('98') === 0 && (digits.length === 12 || digits.length === 13)) {
+      rest = digits.slice(2);
     }
-    return digits;
+    if (rest.charAt(0) === '0') {
+      rest = rest.slice(1);
+    }
+    if (/^9\d{9}$/.test(rest)) {
+      return '0' + rest;
+    }
+    return rest.charAt(0) === '9' ? rest : digits;
   }
 
   function isValidIranianMobile(value) {
@@ -171,8 +178,18 @@
     if (form.setAttribute) {
       form.setAttribute('data-tz-float-guard', '1');
     }
+    var boundMsg = doc.getElementById('mz-float-order-msg');
+    if (boundMsg && boundMsg.setAttribute) {
+      if (!boundMsg.getAttribute || !boundMsg.getAttribute('role')) {
+        boundMsg.setAttribute('role', 'status');
+      }
+      if (!boundMsg.getAttribute || !boundMsg.getAttribute('aria-live')) {
+        boundMsg.setAttribute('aria-live', 'polite');
+      }
+    }
 
     var inFlight = false;
+    var timeoutMs = env.timeoutMs || 20000;
     form.addEventListener('submit', function (event) {
       if (event && event.preventDefault) {
         event.preventDefault();
@@ -191,10 +208,17 @@
         if (msg) {
           msg.textContent = PHONE_ERROR;
         }
+        if (phoneField && phoneField.setAttribute) {
+          phoneField.setAttribute('aria-invalid', 'true');
+          phoneField.setAttribute('aria-describedby', 'mz-float-order-msg');
+        }
         if (phoneField && typeof phoneField.focus === 'function') {
           phoneField.focus();
         }
         return;
+      }
+      if (phoneField && phoneField.removeAttribute) {
+        phoneField.removeAttribute('aria-invalid');
       }
 
       if (inFlight) {
@@ -229,11 +253,18 @@
       }
 
       var fetchFn = (win && win.fetch) || (typeof fetch !== 'undefined' ? fetch : null);
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (controller) {
+          controller.abort();
+        }
+      }, timeoutMs);
       var request = fetchFn
         ? fetchFn(ajaxUrl(win), {
             method: 'POST',
             body: data,
             credentials: 'same-origin',
+            signal: controller ? controller.signal : undefined,
           })
         : Promise.reject(new Error('fetch unavailable'));
 
@@ -272,6 +303,7 @@
           }
         })
         .then(function () {
+          clearTimeout(timer);
           inFlight = false;
           setBusy(button, false);
         });
