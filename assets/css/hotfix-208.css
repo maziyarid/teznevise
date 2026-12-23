@@ -69,11 +69,8 @@ html { scroll-padding-top: 96px; }
   padding-bottom: 24px;
 }
 @media (max-width: 720px) {
-  body {
-    padding-bottom: 72px;
-  }
   .site-footer {
-    padding-bottom: 96px;
+    padding-bottom: 24px;
   }
 }
 
@@ -86,13 +83,17 @@ html { scroll-padding-top: 96px; }
   z-index: 1200;
   right: 18px !important;
   left: auto !important;
-  bottom: 22px !important;
+}
+@media (min-width: 769px) {
+  #tzLiveChat,
+  .tz-livechat {
+    bottom: 22px !important;
+  }
 }
 @media (max-width: 720px) {
   #tzLiveChat,
   .tz-livechat {
     right: 12px !important;
-    bottom: 86px !important;
   }
 }
 
