@@ -637,6 +637,28 @@ function teznevise_service_pages_pack_slash_redirect_target() {
 }
 
 /**
+ * Full slashless redirect URL, including the original query string.
+ *
+ * @return string Empty string when no redirect is needed.
+ */
+function teznevise_service_pages_pack_slash_redirect_location() {
+	$target = teznevise_service_pages_pack_slash_redirect_target();
+	if ( '' === $target || teznevise_service_pages_pack_has_published_page( trim( $target, '/' ) ) ) {
+		return '';
+	}
+	$location = teznevise_service_pages_pack_url( $target );
+	$query    = isset( $_SERVER['QUERY_STRING'] ) ? (string) $_SERVER['QUERY_STRING'] : '';
+	if ( function_exists( 'wp_unslash' ) ) {
+		$query = (string) wp_unslash( $query );
+	}
+	$query = str_replace( array( "\r", "\n" ), '', $query );
+	if ( '' !== $query ) {
+		$location .= ( false === strpos( $location, '?' ) ? '?' : '&' ) . $query;
+	}
+	return $location;
+}
+
+/**
  * Whether a published WordPress page already owns this slug.
  *
  * @param string $slug Page slug.
@@ -994,9 +1016,8 @@ function teznevise_service_pages_pack_template_redirect() {
 		return;
 	}
 
-	$slash_target = teznevise_service_pages_pack_slash_redirect_target();
-	if ( '' !== $slash_target && ! teznevise_service_pages_pack_has_published_page( trim( $slash_target, '/' ) ) ) {
-		$location = teznevise_service_pages_pack_url( $slash_target );
+	$location = teznevise_service_pages_pack_slash_redirect_location();
+	if ( '' !== $location ) {
 		if ( function_exists( 'wp_safe_redirect' ) ) {
 			wp_safe_redirect( $location, 301 );
 			exit;
@@ -1042,11 +1063,18 @@ function teznevise_service_pages_pack_wp_head() {
 	$canonical = teznevise_service_pages_pack_url( $page['path'] );
 	echo '<link rel="canonical" href="' . teznevise_service_pages_pack_esc_url( $canonical ) . '">' . "\n";
 
-	$plugin = ( function_exists( 'teznevise_seo_plugin_active' ) && teznevise_seo_plugin_active() )
-		|| defined( 'RANK_MATH_VERSION' )
-		|| defined( 'WPSEO_VERSION' );
-	if ( ! $plugin ) {
+	$filtered_plugin = defined( 'RANK_MATH_VERSION' ) || defined( 'WPSEO_VERSION' ) || defined( 'AIOSEO_VERSION' ) || function_exists( 'seopress_init' );
+	if ( ! $filtered_plugin ) {
+		if ( function_exists( 'remove_action' ) ) {
+			remove_action( 'wp_head', 'teznevise_seo_output_head', 1 );
+		}
+		$title = $page['title'];
 		echo '<meta name="description" content="' . teznevise_service_pages_pack_esc_attr( $page['meta'] ) . '">' . "\n";
+		echo '<meta property="og:title" content="' . teznevise_service_pages_pack_esc_attr( $title ) . '">' . "\n";
+		echo '<meta property="og:description" content="' . teznevise_service_pages_pack_esc_attr( $page['meta'] ) . '">' . "\n";
+		echo '<meta property="og:url" content="' . teznevise_service_pages_pack_esc_url( $canonical ) . '">' . "\n";
+		echo '<meta name="twitter:title" content="' . teznevise_service_pages_pack_esc_attr( $title ) . '">' . "\n";
+		echo '<meta name="twitter:description" content="' . teznevise_service_pages_pack_esc_attr( $page['meta'] ) . '">' . "\n";
 	}
 
 	echo teznevise_service_pages_pack_schema_html( $page ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -1074,13 +1102,33 @@ if ( function_exists( 'add_filter' ) ) {
 	add_filter( 'wpseo_title', 'teznevise_service_pages_pack_filter_title', 30 );
 	add_filter( 'rank_math/frontend/description', 'teznevise_service_pages_pack_filter_metadesc', 30 );
 	add_filter( 'wpseo_metadesc', 'teznevise_service_pages_pack_filter_metadesc', 30 );
+	add_filter( 'aioseo_title', 'teznevise_service_pages_pack_filter_title', 30 );
+	add_filter( 'aioseo_description', 'teznevise_service_pages_pack_filter_metadesc', 30 );
+	add_filter( 'seopress_titles_title', 'teznevise_service_pages_pack_filter_title', 30 );
+	add_filter( 'seopress_titles_desc', 'teznevise_service_pages_pack_filter_metadesc', 30 );
 	add_filter( 'pre_handle_404', 'teznevise_service_pages_pack_pre_handle_404', 10, 2 );
 	add_filter( 'wp_robots', 'teznevise_service_pages_pack_filter_robots', 30 );
 	add_filter( 'rank_math/frontend/robots', 'teznevise_service_pages_pack_filter_robots', 30 );
 	add_filter( 'wpseo_robots', 'teznevise_service_pages_pack_filter_robots', 30 );
 	add_filter( 'body_class', 'teznevise_service_pages_pack_body_class' );
 }
+/**
+ * Keep the theme SEO head from printing a generic description on pack routes.
+ */
+function teznevise_service_pages_pack_suppress_theme_seo_head() {
+	if ( ! teznevise_service_pages_pack_active() ) {
+		return;
+	}
+	if ( defined( 'RANK_MATH_VERSION' ) || defined( 'WPSEO_VERSION' ) || defined( 'AIOSEO_VERSION' ) || function_exists( 'seopress_init' ) ) {
+		return;
+	}
+	if ( function_exists( 'remove_action' ) ) {
+		remove_action( 'wp_head', 'teznevise_seo_output_head', 1 );
+	}
+}
+
 if ( function_exists( 'add_action' ) ) {
 	add_action( 'template_redirect', 'teznevise_service_pages_pack_template_redirect', 0 );
+	add_action( 'wp_head', 'teznevise_service_pages_pack_suppress_theme_seo_head', 0 );
 	add_action( 'wp_head', 'teznevise_service_pages_pack_wp_head', 5 );
 }

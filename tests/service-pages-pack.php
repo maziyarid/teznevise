@@ -175,10 +175,14 @@ foreach ( $expected as $slug => $want ) {
 	tz_pack_assert( $want['title'] === teznevise_service_pages_pack_filter_title( 'Page not found' ), "{$path} title filter replaces 404 placeholder" );
 	tz_pack_assert( $want['meta'] === teznevise_service_pages_pack_filter_metadesc( '' ), "{$path} meta filter fills empty description" );
 
-	$_SERVER['REQUEST_URI'] = '/' . $slug;
+	$_SERVER['REQUEST_URI'] = '/' . $slug . '?utm_source=x&gclid=y';
+	$_SERVER['QUERY_STRING'] = 'utm_source=x&gclid=y';
 	tz_pack_assert( '/' . $slug . '/' === teznevise_service_pages_pack_slash_redirect_target(), "{$path} slashless request 301s to the slashed URL" );
+	tz_pack_assert( 'https://teznevise.ir/' . $slug . '/?utm_source=x&gclid=y' === teznevise_service_pages_pack_slash_redirect_location(), "{$path} slashless redirect keeps the query string" );
 	$_SERVER['REQUEST_URI'] = $path;
+	$_SERVER['QUERY_STRING'] = '';
 	tz_pack_assert( '' === teznevise_service_pages_pack_slash_redirect_target(), "{$path} slashed request does not redirect" );
+	tz_pack_assert( '' === teznevise_service_pages_pack_slash_redirect_location(), "{$path} slashed request has no redirect location" );
 
 	$robots = teznevise_service_pages_pack_filter_robots(
 		array(
@@ -206,6 +210,9 @@ foreach ( $expected as $slug => $want ) {
 	$GLOBALS['tz_pack_published'][ $slug ] = true;
 	tz_pack_assert( null === teznevise_service_pages_pack_active(), "{$path} yields to a published WordPress page" );
 	tz_pack_assert( 'Keep this title' === teznevise_service_pages_pack_filter_title( 'Keep this title' ), "{$path} leaves a published page title unchanged" );
+	$_SERVER['REQUEST_URI'] = '/' . $slug;
+	tz_pack_assert( '' === teznevise_service_pages_pack_slash_redirect_location(), "{$path} does not 301 when a published page owns the slug" );
+	$_SERVER['REQUEST_URI'] = $path;
 	unset( $GLOBALS['tz_pack_published'][ $slug ] );
 }
 
