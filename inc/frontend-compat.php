@@ -391,10 +391,18 @@ function teznevise_render_native_lead_form( $context = 'contact' ) {
 		<?php
 		return ob_get_clean();
 	endif;
-	if ( in_array( $error, array( 'err', 'rate' ), true ) ) :
+	if ( in_array( $error, array( 'err', 'rate', 'expired' ), true ) ) :
 		?>
 	<div class="account-flash is-warn" role="alert">
-		<?php echo esc_html( 'rate' === $error ? __( 'تعداد درخواست‌ها زیاد است؛ لطفاً یک دقیقه دیگر دوباره تلاش کنید.', 'teznevise' ) : __( 'نام و شماره موبایل معتبر را بررسی و دوباره ارسال کنید.', 'teznevise' ) ); ?>
+		<?php
+		if ( 'rate' === $error ) {
+			echo esc_html__( 'تعداد درخواست‌ها زیاد است؛ لطفاً یک دقیقه دیگر دوباره تلاش کنید.', 'teznevise' );
+		} elseif ( 'expired' === $error ) {
+			echo esc_html__( 'نشست فرم منقضی شده است. لطفاً دوباره تلاش کنید.', 'teznevise' );
+		} else {
+			echo esc_html__( 'نام و شماره موبایل معتبر را بررسی و دوباره ارسال کنید.', 'teznevise' );
+		}
+		?>
 	</div>
 		<?php
 	endif;
@@ -419,6 +427,10 @@ function teznevise_render_native_lead_form( $context = 'contact' ) {
 			<div class="field">
 				<label for="tz-phone-<?php echo esc_attr( $uid ); ?>"><?php esc_html_e( 'شماره موبایل', 'teznevise' ); ?></label>
 				<input id="tz-phone-<?php echo esc_attr( $uid ); ?>" name="phone" type="tel" required autocomplete="tel" inputmode="tel" dir="ltr" placeholder="0912xxxxxxx" pattern="^(?:\+98|0)?9\d{9}$" />
+			</div>
+			<div class="field full">
+				<label for="tz-email-<?php echo esc_attr( $uid ); ?>"><?php esc_html_e( 'ایمیل (اختیاری)', 'teznevise' ); ?></label>
+				<input id="tz-email-<?php echo esc_attr( $uid ); ?>" name="email" type="email" autocomplete="email" maxlength="160" dir="ltr" placeholder="name@example.com" />
 			</div>
 			<div class="field full">
 				<label for="tz-service-<?php echo esc_attr( $uid ); ?>"><?php esc_html_e( 'نوع خدمت', 'teznevise' ); ?></label>
@@ -532,8 +544,15 @@ function teznevise_render_hero_inquiry( $context = 'hero' ) {
 		echo '</div>';
 		return ob_get_clean();
 	}
-	if ( in_array( $error, array( 'err', 'rate' ), true ) ) {
-		echo '<p class="account-flash is-warn" role="alert">' . esc_html( 'rate' === $error ? __( 'تعداد درخواست‌ها زیاد است؛ لطفاً کمی بعد دوباره تلاش کنید.', 'teznevise' ) : __( 'نام و شماره موبایل را بررسی کنید.', 'teznevise' ) ) . '</p>';
+	if ( in_array( $error, array( 'err', 'rate', 'expired' ), true ) ) {
+		if ( 'rate' === $error ) {
+			$hero_error = __( 'تعداد درخواست‌ها زیاد است؛ لطفاً کمی بعد دوباره تلاش کنید.', 'teznevise' );
+		} elseif ( 'expired' === $error ) {
+			$hero_error = __( 'نشست فرم منقضی شده است. لطفاً دوباره تلاش کنید.', 'teznevise' );
+		} else {
+			$hero_error = __( 'نام و شماره موبایل را بررسی کنید.', 'teznevise' );
+		}
+		echo '<p class="account-flash is-warn" role="alert">' . esc_html( $hero_error ) . '</p>';
 	}
 	?>
 	<p class="tz-hero-inquiry__label"><?php esc_html_e( 'مشاوره رایگان — همین حالا درخواست بدهید', 'teznevise' ); ?></p>
@@ -608,19 +627,22 @@ function teznevise_render_hero_orbit( $cta_url = '' ) {
  * First-party lead intake (no WhatsApp GET, no PII in the URL).
  */
 function teznevise_handle_lead() {
-	$nonce = isset( $_POST['teznevise_lead_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['teznevise_lead_nonce'] ) ) : '';
-	if ( ! wp_verify_nonce( $nonce, 'teznevise_lead' ) ) {
-		wp_die( esc_html__( 'درخواست نامعتبر است. لطفاً دوباره تلاش کنید.', 'teznevise' ), '', array( 'response' => 400 ) );
-	}
-	$name    = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
-	$phone   = isset( $_POST['phone'] ) ? ( function_exists( 'teznevise_iran_mobile' ) ? teznevise_iran_mobile( wp_unslash( $_POST['phone'] ) ) : sanitize_text_field( wp_unslash( $_POST['phone'] ) ) ) : '';
-	$service = isset( $_POST['service'] ) ? sanitize_text_field( wp_unslash( $_POST['service'] ) ) : '';
-	$message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
-	$redirect = isset( $_POST['_tz_redirect'] ) ? esc_url_raw( wp_unslash( $_POST['_tz_redirect'] ) ) : home_url( '/inquiry/' );
+	$redirect  = isset( $_POST['_tz_redirect'] ) ? esc_url_raw( wp_unslash( $_POST['_tz_redirect'] ) ) : home_url( '/inquiry/' );
 	$home_host = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
 	if ( $home_host !== (string) wp_parse_url( $redirect, PHP_URL_HOST ) ) {
 		$redirect = home_url( '/inquiry/' );
 	}
+	$nonce = isset( $_POST['teznevise_lead_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['teznevise_lead_nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'teznevise_lead' ) ) {
+		wp_safe_redirect( add_query_arg( 'lead', 'expired', $redirect ) );
+		exit;
+	}
+	$name      = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+	$phone     = isset( $_POST['phone'] ) ? ( function_exists( 'teznevise_iran_mobile' ) ? teznevise_iran_mobile( wp_unslash( $_POST['phone'] ) ) : sanitize_text_field( wp_unslash( $_POST['phone'] ) ) ) : '';
+	$email_raw = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+	$email     = ( $email_raw && is_email( $email_raw ) ) ? $email_raw : '';
+	$service   = isset( $_POST['service'] ) ? sanitize_text_field( wp_unslash( $_POST['service'] ) ) : '';
+	$message   = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
 	$honeypot = isset( $_POST['website'] ) ? trim( (string) wp_unslash( $_POST['website'] ) ) : '';
 	if ( '' !== $honeypot ) {
 		wp_safe_redirect( add_query_arg( 'lead', 'ok', $redirect ) );
@@ -646,10 +668,18 @@ function teznevise_handle_lead() {
 		exit;
 	}
 	set_transient( $rate_key, $rate_count + 1, MINUTE_IN_SECONDS );
-	$to        = function_exists( 'teznevise_get_contact' ) ? teznevise_get_contact( 'email' ) : get_option( 'admin_email' );
-	$subject   = 'درخواست جدید تزنویسه — ' . $service;
-	$body      = "نام: {$name}\nتلفن: {$phone}\nخدمت: {$service}\n\n{$message}\n";
-	$mail_sent = wp_mail( $to ? $to : get_option( 'admin_email' ), $subject, $body );
+	$to      = function_exists( 'teznevise_get_contact' ) ? teznevise_get_contact( 'email' ) : get_option( 'admin_email' );
+	$subject = 'درخواست جدید تزنویسه — ' . $service;
+	$body    = "نام: {$name}\nتلفن: {$phone}\n";
+	if ( '' !== $email ) {
+		$body .= "ایمیل: {$email}\n";
+	}
+	$body     .= "خدمت: {$service}\n\n{$message}\n";
+	$headers   = array();
+	if ( '' !== $email ) {
+		$headers[] = 'Reply-To: ' . $email;
+	}
+	$mail_sent = wp_mail( $to ? $to : get_option( 'admin_email' ), $subject, $body, $headers );
 	$stored    = get_option( 'teznevise_leads', array() );
 	if ( ! is_array( $stored ) ) {
 		$stored = array();
@@ -666,6 +696,7 @@ function teznevise_handle_lead() {
 		'time'    => time(),
 		'name'    => $name,
 		'phone'   => $phone,
+		'email'   => $email,
 		'service' => $service,
 		'message' => $message,
 		'mail'    => (bool) $mail_sent,
