@@ -52,6 +52,7 @@ function teznevise_output_ga4_tag() {
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
+gtag('consent', 'default', { 'analytics_storage': 'granted', 'ad_storage': 'granted', 'ad_user_data': 'granted', 'ad_personalization': 'granted' });
 gtag('config', 'G-ZTB0ERWJYN');
 </script>
 	<?php
@@ -60,8 +61,8 @@ add_action( 'wp_head', 'teznevise_output_ga4_tag', 1 );
 
 /**
  * Emit Google Tag Manager through Teznevise's first-party gateway path.
- * The standard noscript iframe is intentionally omitted because Google Tag
- * Gateway does not support first-party noscript transport.
+ * Google Tag Gateway does not support first-party noscript transport, so the
+ * standard GTM noscript iframe is printed separately on wp_body_open.
  */
 function teznevise_output_gtm_tag() {
 	if ( is_admin() ) {
@@ -85,3 +86,25 @@ function teznevise_output_gtm_tag() {
 	<?php
 }
 add_action( 'wp_head', 'teznevise_output_gtm_tag', 2 );
+
+/**
+ * Print the GTM noscript iframe once after wp_body_open.
+ *
+ * First-party /_tzgtm/ns.html is not served by Google Tag Gateway, so this
+ * uses the standard googletagmanager.com noscript endpoint.
+ */
+function teznevise_output_gtm_noscript() {
+	static $printed = false;
+
+	if ( $printed || is_admin() ) {
+		return;
+	}
+
+	$printed = true;
+	?>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T32XKX5Z" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+	<?php
+}
+add_action( 'wp_body_open', 'teznevise_output_gtm_noscript', 1 );
