@@ -446,10 +446,43 @@ function teznevise_render_native_lead_form( $context = 'contact' ) {
 		if (!form) return;
 		var phone = form.querySelector('[name="phone"]');
 		if (!phone) return;
-		phone.addEventListener('input', function () {
-			var map = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
-			phone.value = phone.value.replace(/[۰-۹٠-٩]/g, function (d) { return map[d] || d; });
+		function tzAsciiDigits(s) {
+			return String(s || '').replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); }).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); });
+		}
+		function tzNormalizeIranMobile(raw) {
+			var v = tzAsciiDigits(raw).replace(/[\s\-()\u200e\u200f]/g, '');
+			if (v.indexOf('+98') === 0) v = v.slice(3);
+			else if (v.indexOf('0098') === 0) v = v.slice(4);
+			else if (v.indexOf('98') === 0 && (v.length === 12 || (v.length === 13 && v.charAt(2) === '0'))) v = v.slice(2);
+			if (v.charAt(0) === '0') v = v.slice(1);
+			if (/^9\d{9}$/.test(v) && v.indexOf('98') !== 0) return '0' + v;
+			return tzAsciiDigits(raw).replace(/[\s\-()\u200e\u200f]/g, '');
+		}
+		function tzApplyPhone() {
+			var next = tzNormalizeIranMobile(phone.value);
+			if (phone.value !== next) phone.value = next;
+		}
+		phone.addEventListener('input', tzApplyPhone);
+		phone.addEventListener('paste', function () { setTimeout(tzApplyPhone, 0); });
+		phone.addEventListener('blur', tzApplyPhone);
+		phone.addEventListener('invalid', function (e) {
+			tzApplyPhone();
+			if (typeof phone.checkValidity === 'function' && phone.checkValidity()) {
+				if (e && typeof e.preventDefault === 'function') e.preventDefault();
+				if (typeof form.requestSubmit === 'function') {
+					setTimeout(function () { form.requestSubmit(); }, 0);
+				}
+			}
 		});
+		form.addEventListener('submit', tzApplyPhone);
+		window.addEventListener('pageshow', tzApplyPhone);
+		var submitBtn = form.querySelector('[type="submit"]');
+		if (submitBtn) {
+			submitBtn.addEventListener('pointerdown', tzApplyPhone);
+			submitBtn.addEventListener('click', tzApplyPhone);
+		}
+		form.addEventListener('keydown', function (e) { if (e.key === 'Enter') tzApplyPhone(); });
+		tzApplyPhone();
 	})();
 	</script>
 	<?php
@@ -566,6 +599,51 @@ function teznevise_render_hero_inquiry( $context = 'hero' ) {
 			<button class="btn-tz btn-primary-tz" type="submit"><?php esc_html_e( 'ارسال درخواست', 'teznevise' ); ?></button>
 		</div>
 	</form>
+	<script>
+	(function(){
+		var form = document.querySelector('[data-test="hero-<?php echo esc_js( $uid ); ?>"]');
+		if (!form) return;
+		var phone = form.querySelector('[name="phone"]');
+		if (!phone) return;
+		function tzAsciiDigits(s) {
+			return String(s || '').replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); }).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); });
+		}
+		function tzNormalizeIranMobile(raw) {
+			var v = tzAsciiDigits(raw).replace(/[\s\-()\u200e\u200f]/g, '');
+			if (v.indexOf('+98') === 0) v = v.slice(3);
+			else if (v.indexOf('0098') === 0) v = v.slice(4);
+			else if (v.indexOf('98') === 0 && (v.length === 12 || (v.length === 13 && v.charAt(2) === '0'))) v = v.slice(2);
+			if (v.charAt(0) === '0') v = v.slice(1);
+			if (/^9\d{9}$/.test(v) && v.indexOf('98') !== 0) return '0' + v;
+			return tzAsciiDigits(raw).replace(/[\s\-()\u200e\u200f]/g, '');
+		}
+		function tzApplyPhone() {
+			var next = tzNormalizeIranMobile(phone.value);
+			if (phone.value !== next) phone.value = next;
+		}
+		phone.addEventListener('input', tzApplyPhone);
+		phone.addEventListener('paste', function () { setTimeout(tzApplyPhone, 0); });
+		phone.addEventListener('blur', tzApplyPhone);
+		phone.addEventListener('invalid', function (e) {
+			tzApplyPhone();
+			if (typeof phone.checkValidity === 'function' && phone.checkValidity()) {
+				if (e && typeof e.preventDefault === 'function') e.preventDefault();
+				if (typeof form.requestSubmit === 'function') {
+					setTimeout(function () { form.requestSubmit(); }, 0);
+				}
+			}
+		});
+		form.addEventListener('submit', tzApplyPhone);
+		window.addEventListener('pageshow', tzApplyPhone);
+		var submitBtn = form.querySelector('[type="submit"]');
+		if (submitBtn) {
+			submitBtn.addEventListener('pointerdown', tzApplyPhone);
+			submitBtn.addEventListener('click', tzApplyPhone);
+		}
+		form.addEventListener('keydown', function (e) { if (e.key === 'Enter') tzApplyPhone(); });
+		tzApplyPhone();
+	})();
+	</script>
 	<?php
 	echo '</div>';
 	return ob_get_clean();
