@@ -4,6 +4,9 @@
  *
  * @package Teznevise
  */
+if ( function_exists( 'teznevise_ils_print_visible' ) ) {
+	teznevise_ils_print_visible();
+}
 if ( is_page() && function_exists( 'teznevise_the_page_leftover_content' ) ) {
 	ob_start();
 	teznevise_the_page_leftover_content();
