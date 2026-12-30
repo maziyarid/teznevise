@@ -71,6 +71,10 @@ function get_page_by_path( $slug ) {
 	return null;
 }
 
+function current_filter() {
+	return isset( $GLOBALS['tz_pack_current_filter'] ) ? (string) $GLOBALS['tz_pack_current_filter'] : '';
+}
+
 require $root . '/inc/service-pages-pack.php';
 
 $expected = array(
@@ -190,7 +194,18 @@ foreach ( $expected as $slug => $want ) {
 			'nofollow' => true,
 		)
 	);
-	tz_pack_assert( ! empty( $robots['index'] ) && empty( $robots['noindex'] ), "{$path} robots filter removes noindex" );
+	tz_pack_assert( true === $robots['index'] && true === $robots['follow'] && empty( $robots['noindex'] ), "{$path} core robots stay boolean index and follow" );
+
+	$GLOBALS['tz_pack_current_filter'] = 'rank_math/frontend/robots';
+	$rank_robots                       = teznevise_service_pages_pack_filter_robots(
+		array(
+			'index'  => true,
+			'follow' => true,
+		)
+	);
+	$rank_joined = implode( ', ', array_map( 'strval', array_values( $rank_robots ) ) );
+	tz_pack_assert( 'index, follow' === $rank_joined, "{$path} Rank Math robots are index, follow not 1, 1 ({$rank_joined})" );
+	unset( $GLOBALS['tz_pack_current_filter'] );
 
 	$query = (object) array(
 		'is_404'      => true,

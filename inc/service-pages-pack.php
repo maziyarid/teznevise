@@ -979,13 +979,17 @@ function teznevise_service_pages_pack_filter_robots( $robots ) {
 	if ( ! teznevise_service_pages_pack_active() ) {
 		return $robots;
 	}
+	// Core wp_robots prints array keys when the value is true.
+	// Rank Math prints the values, so true becomes the literal "1".
+	$hook   = function_exists( 'current_filter' ) ? (string) current_filter() : '';
+	$rank   = ( 'rank_math/frontend/robots' === $hook );
 	if ( is_array( $robots ) ) {
 		unset( $robots['noindex'], $robots['nofollow'] );
-		$robots['index']  = true;
-		$robots['follow'] = true;
+		$robots['index']  = $rank ? 'index' : true;
+		$robots['follow'] = $rank ? 'follow' : true;
 		return $robots;
 	}
-	return 'index,follow';
+	return 'index, follow';
 }
 
 /**
