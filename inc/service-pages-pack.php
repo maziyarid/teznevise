@@ -989,6 +989,25 @@ function teznevise_service_pages_pack_filter_robots( $robots ) {
 }
 
 /**
+ * Keep pack routes indexable in Rank Math.
+ *
+ * Rank Math joins the array values into the meta tag, so they must be the
+ * directive words. Boolean true printed content="1, 1" on live pages.
+ *
+ * @param array<string, string>|mixed $robots Rank Math robots array.
+ * @return array<string, string>|mixed
+ */
+function teznevise_service_pages_pack_filter_robots_rank_math( $robots ) {
+	if ( ! teznevise_service_pages_pack_active() || ! is_array( $robots ) ) {
+		return $robots;
+	}
+	unset( $robots['noindex'], $robots['nofollow'] );
+	$robots['index']  = 'index';
+	$robots['follow'] = 'follow';
+	return $robots;
+}
+
+/**
  * Prevent WordPress from treating pack routes as 404.
  *
  * @param bool     $preempt  Whether to short-circuit 404 handling.
@@ -1108,7 +1127,7 @@ if ( function_exists( 'add_filter' ) ) {
 	add_filter( 'seopress_titles_desc', 'teznevise_service_pages_pack_filter_metadesc', 30 );
 	add_filter( 'pre_handle_404', 'teznevise_service_pages_pack_pre_handle_404', 10, 2 );
 	add_filter( 'wp_robots', 'teznevise_service_pages_pack_filter_robots', 30 );
-	add_filter( 'rank_math/frontend/robots', 'teznevise_service_pages_pack_filter_robots', 30 );
+	add_filter( 'rank_math/frontend/robots', 'teznevise_service_pages_pack_filter_robots_rank_math', 30 );
 	add_filter( 'wpseo_robots', 'teznevise_service_pages_pack_filter_robots', 30 );
 	add_filter( 'body_class', 'teznevise_service_pages_pack_body_class' );
 }

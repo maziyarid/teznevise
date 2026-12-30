@@ -191,6 +191,13 @@ foreach ( $expected as $slug => $want ) {
 		)
 	);
 	tz_pack_assert( ! empty( $robots['index'] ) && empty( $robots['noindex'] ), "{$path} robots filter removes noindex" );
+	$rm_robots = teznevise_service_pages_pack_filter_robots_rank_math(
+		array(
+			'noindex'  => 'noindex',
+			'nofollow' => 'nofollow',
+		)
+	);
+	tz_pack_assert( 'index, follow' === implode( ', ', $rm_robots ), "{$path} Rank Math robots prints index, follow (not 1, 1)" );
 
 	$query = (object) array(
 		'is_404'      => true,
